@@ -32,7 +32,7 @@ def main():
     print("-" * 60)
     db, collection = get_database()
     
-    if not collection:
+    if collection is None:
         print("Failed to connect to MongoDB. Exiting...")
         return
     
@@ -47,7 +47,7 @@ def main():
     print("Cleared existing data from collection.")
     
     # Import movies from JSON file
-    import_movies(collection, 'movies.json')
+    import_movies(collection, 'movies.csv')
     
     # Verify import
     verify_data_import(collection)

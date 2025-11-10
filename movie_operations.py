@@ -3,43 +3,52 @@ Movie Operations Module
 Handles CRUD operations and analytical queries on the movies collection
 """
 
-import json
+import csv
 from bson import ObjectId
 
 
 # ==================== DATA IMPORT ====================
 
-def import_movies(collection, json_file_path):
+def import_movies(collection, csv_file_path):
     """
     Import movie data from csv file into MongoDB collection.
     
     Args:
         collection: MongoDB collection object
-        json_file_path: Path to the JSON file containing movie data
+        csv_file_path: Path to the CSV file containing movie data
         
     Returns:
         int: Number of documents inserted
     """
     try:
-        with open(json_file_path, 'r') as file:
-            movies_data = json.load(file)
+        with open(csv_file_path, 'r', encoding='utf-8') as csv_file:
+            csv_reader = csv.DictReader(csv_file)
             
-        # Insert all movies into the collection
-        if isinstance(movies_data, list):
-            result = collection.insert_many(movies_data)
-            count = len(result.inserted_ids)
-        else:
-            result = collection.insert_one(movies_data)
-            count = 1
+            # Convert CSV rows to list of dictionaries
+            movies = []
+            for row in csv_reader:
+                # Convert year and votes to integers
+                movie = {
+                    'title': row['title'].strip(),
+                    'year': int(row['year']) if row['year'].isdigit() else 0,
+                    'rating': row['rating'].strip(),
+                    'Director': row['director'].strip(),
+                    'Votes': int(row['votes']) if row['votes'].isdigit() else 0
+                }
+                movies.append(movie)
             
-        print(f"{count} movie records inserted successfully!")
-        return count
-        
+            # Insert all movies into the collection
+            if movies:
+                result = collection.insert_many(movies)
+                count = len(result.inserted_ids)
+                print(f"{count} movie records inserted successfully!")
+                return count
+            else:
+                print("No data found in CSV file.")
+                return 0
+            
     except FileNotFoundError:
-        print(f"File not found: {json_file_path}")
-        return 0
-    except json.JSONDecodeError:
-        print(f"Invalid JSON format in file: {json_file_path}")
+        print(f"File not found: {csv_file_path}")
         return 0
     except Exception as e:
         print(f"Error importing movies: {e}")
